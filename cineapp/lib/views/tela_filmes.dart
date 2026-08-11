@@ -27,15 +27,13 @@ class _TelaFilmesState extends State<TelaFilmes> {
     final List<String>? favString = prefs.getStringList('favoritos');
 
     if (favString != null) {
-      setState(() {
-        favoritos = favString.map((e) => int.parse(e)).toList();
-      });
+      favoritos = favString.map((e) => int.tryParse(e) ?? 0).toList();
     }
   }
 
   Future<void> salvarFavoritos() async {
     final prefs = await SharedPreferences.getInstance();
-    prefs.setStringList(
+    await prefs.setStringList(
       'favoritos',
       favoritos.map((e) => e.toString()).toList(),
     );
@@ -43,16 +41,18 @@ class _TelaFilmesState extends State<TelaFilmes> {
 
   void buscar(String texto) {
     setState(() {
-      if (texto.isEmpty) {
+      if (texto.trim().isEmpty) {
         filmes = service.getFilmesPopulares();
       } else {
-        filmes = service.buscarFilmes(texto);
+        filmes = service.buscarFilmes(texto.trim());
       }
     });
   }
 
   void toggleFavorito(dynamic filme) {
-    int id = filme["id"];
+    final int id = filme["id"] ?? 0;
+
+    if (id == 0) return; // evita erro
 
     setState(() {
       if (favoritos.contains(id)) {
@@ -66,11 +66,12 @@ class _TelaFilmesState extends State<TelaFilmes> {
   }
 
   bool isFavorito(dynamic filme) {
-    return favoritos.contains(filme["id"]);
+    final int id = filme["id"] ?? 0;
+    return favoritos.contains(id);
   }
 
   String getImagem(String? path) {
-    if (path == null) {
+    if (path == null || path.isEmpty) {
       return 'https://via.placeholder.com/200x300?text=Sem+Imagem';
     }
     return 'https://image.tmdb.org/t/p/w200$path';
@@ -80,10 +81,7 @@ class _TelaFilmesState extends State<TelaFilmes> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        title: const Text('Filmes 🎬'),
-        backgroundColor: Colors.black,
-      ),
+      appBar: AppBar(title: const Text('Filmes 🎬')),
 
       body: Column(
         children: [
@@ -114,17 +112,7 @@ class _TelaFilmesState extends State<TelaFilmes> {
                 // 🔄 LOADING
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(color: Colors.red),
-                        SizedBox(height: 10),
-                        Text(
-                          "Carregando filmes...",
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                      ],
-                    ),
+                    child: CircularProgressIndicator(color: Colors.red),
                   );
                 }
 
@@ -138,7 +126,8 @@ class _TelaFilmesState extends State<TelaFilmes> {
                   );
                 }
 
-                final lista = snapshot.data!;
+                // 🚨 TRATAMENTO DE NULL
+                final lista = snapshot.data ?? [];
 
                 if (lista.isEmpty) {
                   return const Center(
@@ -161,7 +150,7 @@ class _TelaFilmesState extends State<TelaFilmes> {
                         fit: BoxFit.cover,
                       ),
                       title: Text(
-                        filme["title"] ?? '',
+                        filme["title"] ?? "Sem título",
                         style: const TextStyle(color: Colors.white),
                       ),
                       trailing: IconButton(

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'telas/tela_home.dart';
-import 'telas/tela_filmes.dart';
-import 'telas/tela_detalhes.dart';
-import 'telas/tela_sobre.dart';
-import 'telas/tela_favoritos.dart';
-import 'telas/tela_login.dart';
+import 'views/tela_home.dart';
+import 'views/tela_filmes.dart';
+import 'views/tela_detalhes.dart';
+import 'views/tela_sobre.dart';
+import 'views/tela_favoritos.dart';
+import 'views/tela_login.dart';
 
 void main() {
   runApp(const CineApp());
